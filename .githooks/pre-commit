@@ -1,0 +1,86 @@
+#!/usr/bin/env php
+<?php
+// pre-commit: проверяет только индексированные (staged) файлы.
+// Подключение: git config core.hooksPath .githooks
+
+function staged(): array
+{
+    exec('git diff --cached --name-only --diff-filter=ACMR', $files);
+    return array_values(array_filter($files));
+}
+
+function stagedContent(string $file): string
+{
+    return (string) shell_exec('git show '.escapeshellarg(':'.$file));
+}
+
+$errors = [];
+$phpFiles = [];
+
+foreach (staged() as $file) {
+    $base = basename($file);
+
+    // Запрет .env и его копий (кроме .env.example).
+    if (preg_match('/^\.env($|\.)/', $base) && $base !== '.env.example') {
+        $errors[] = "{$file}: файл окружения .env нельзя добавлять в репозиторий";
+        continue;
+    }
+
+    // Запрет файлов крупнее 1 МБ.
+    $size = (int) trim((string) shell_exec('git cat-file -s '.escapeshellarg(':'.$file)));
+    if ($size > 1024 * 1024) {
+        $errors[] = sprintf('%s: файл слишком большой (%.1f МБ > 1 МБ)', $file, $size / 1048576);
+        continue;
+    }
+
+    if (! str_ends_with($file, '.php')) {
+        continue;
+    }
+    $content = stagedContent($file);
+
+    // Отладочные вызовы в PHP и Blade.
+    foreach (preg_split('/\R/u', $content) as $i => $line) {
+        if (preg_match('/(?<![\w>:$])(dd|dump|var_dump|ray)\s*\(/', $line, $m)) {
+            $errors[] = sprintf('%s:%d: отладочный вызов %s( — удалите перед коммитом', $file, $i + 1, $m[1]);
+        }
+    }
+
+    if (str_ends_with($file, '.blade.php')) {
+        continue;
+    }
+
+    // Синтаксис PHP (php -l по содержимому из индекса).
+    $tmp = tempnam(sys_get_temp_dir(), 'lint').'.php';
+    file_put_contents($tmp, $content);
+    exec('php -l '.escapeshellarg($tmp).' 2>&1', $out, $code);
+    unlink($tmp);
+    if ($code !== 0) {
+        $msg = trim(implode(' ', array_filter($out, fn ($l) => str_contains($l, 'error'))));
+        $errors[] = "{$file}: синтаксическая ошибка PHP — {$msg}";
+    }
+    $out = [];
+
+    if (str_starts_with($file, 'ecocity/')) {
+        $phpFiles[] = substr($file, strlen('ecocity/'));
+    }
+}
+
+// Стиль кода (Laravel Pint).
+if ($phpFiles && is_file('ecocity/vendor/bin/pint')) {
+    $args = implode(' ', array_map('escapeshellarg', $phpFiles));
+    exec('cd ecocity && php vendor/bin/pint --test '.$args.' 2>&1', $out, $code);
+    if ($code !== 0) {
+        $errors[] = "Стиль кода (pint --test) не соответствует стандарту:\n    ".implode("\n    ", array_slice($out, 0, 30))
+            ."\n    Исправьте: cd ecocity && php vendor/bin/pint";
+    }
+}
+
+if ($errors) {
+    fwrite(STDERR, "\n✖ pre-commit: коммит отклонён\n");
+    foreach ($errors as $e) {
+        fwrite(STDERR, "  - {$e}\n");
+    }
+    fwrite(STDERR, "\n");
+    exit(1);
+}
+exit(0);
