@@ -1,0 +1,46 @@
+#!/usr/bin/env php
+<?php
+// commit-msg: Conventional Commits — <тип>(<область>): <описание>
+
+$file = $argv[1] ?? '';
+$message = (string) file_get_contents($file);
+// Убираем строки-комментарии git.
+$lines = array_values(array_filter(preg_split('/\R/u', $message), fn ($l) => ! str_starts_with($l, '#')));
+$first = trim($lines[0] ?? '');
+
+// Merge- и Revert-коммиты пропускаются.
+if (preg_match('/^(Merge|Revert) /', $first)) {
+    exit(0);
+}
+
+$types = 'feat|fix|test|refactor|docs|style|perf|chore|build';
+$scopes = 'auth|teams|invites|events|registrations|waitlist|notifications|audit|reports|db|site|profile|users|volunteer|seo|config|hooks|deps|git|tests|docs';
+$pattern = "/^({$types})\\(({$scopes})\\)(!)?: (.+)$/u";
+
+$fail = function (string $reason) use ($first, $types, $scopes) {
+    fwrite(STDERR, "\n✖ commit-msg: {$reason}\n");
+    fwrite(STDERR, "  Сообщение: «{$first}»\n");
+    fwrite(STDERR, "  Формат: <тип>(<область>): <описание>\n");
+    fwrite(STDERR, "  Типы: ".str_replace('|', ', ', $types)."\n");
+    fwrite(STDERR, "  Области: ".str_replace('|', ', ', $scopes)."\n");
+    fwrite(STDERR, "  Пример: feat(waitlist): автоматически подтверждать команды при освобождении мест\n\n");
+    exit(1);
+};
+
+if (mb_strlen($first) > 72) {
+    $fail('первая строка длиннее 72 символов ('.mb_strlen($first).')');
+}
+if (! preg_match($pattern, $first, $m)) {
+    $fail('сообщение не соответствует Conventional Commits');
+}
+$description = trim($m[4]);
+if (preg_match('/^(fix|update|wip|123|правки|final\d*|исправления|изменения|commit)$/iu', $description)) {
+    $fail('недопустимое неинформативное описание');
+}
+if (str_ends_with($description, '.')) {
+    $fail('описание не должно заканчиваться точкой');
+}
+if (($m[3] ?? '') === '!' && ! preg_match('/^BREAKING CHANGE: /m', $message)) {
+    $fail('для «!» нужна строка «BREAKING CHANGE: …» в теле коммита');
+}
+exit(0);
