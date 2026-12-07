@@ -1,0 +1,38 @@
+# Зависимости и сборка
+/ecocity/vendor/
+/ecocity/node_modules/
+/ecocity/public/build/
+/ecocity/public/hot
+/ecocity/public/storage
+
+# Окружение и секреты (любые копии .env, кроме примера)
+.env
+.env.*
+!.env.example
+/ecocity/auth.json
+
+# Логи, кэш, сессии, загруженные файлы
+/ecocity/storage/logs/*
+!/ecocity/storage/logs/.gitignore
+/ecocity/storage/framework/cache/*
+!/ecocity/storage/framework/cache/.gitignore
+/ecocity/storage/framework/sessions/*
+!/ecocity/storage/framework/sessions/.gitignore
+/ecocity/storage/framework/views/*
+!/ecocity/storage/framework/views/.gitignore
+/ecocity/storage/framework/testing/
+/ecocity/storage/app/public/*
+!/ecocity/storage/app/public/.gitignore
+/ecocity/storage/*.key
+/ecocity/bootstrap/cache/*.php
+/ecocity/.phpunit.result.cache
+/ecocity/.phpunit.cache
+
+# IDE и ОС
+.idea/
+.vscode/
+.fleet/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

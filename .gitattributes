@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.bundle binary
+
+*.blade.php diff=html
+*.php diff=php
+*.css diff=css
+*.md diff=markdown
