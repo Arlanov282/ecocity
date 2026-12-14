@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SiteController;
+use App\Http\Controllers\VolunteerController;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('event', '[0-9]+');
@@ -14,6 +17,13 @@ Route::pattern('invite', '[0-9]+');
 Route::pattern('application', '[0-9]+');
 
 // ---------- Публичный сайт ----------
+Route::get('/', [SiteController::class, 'home'])->name('home');
+Route::get('/about', [SiteController::class, 'about'])->name('about');
+Route::get('/volunteer', [VolunteerController::class, 'show'])->name('volunteer');
+Route::post('/volunteer', [VolunteerController::class, 'store'])->middleware('throttle:volunteer')->name('volunteer.store');
+Route::get('/volunteer/thanks', [VolunteerController::class, 'thanks'])->name('volunteer.thanks');
+Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SiteController::class, 'robots'])->name('robots');
 
 // ---------- Гости ----------
 Route::middleware('guest')->group(function () {
@@ -45,5 +55,12 @@ Route::middleware('auth')->group(function () {
     // Регистрация команд
 
     // ---------- Администратор ----------
-    Route::middleware('can:admin')->group(function () {});
+    Route::middleware('can:admin')->group(function () {
+
+        Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
+        Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
+        Route::post('/applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');
+
+    });
 });
