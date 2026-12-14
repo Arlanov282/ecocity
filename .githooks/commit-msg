@@ -1,0 +1,57 @@
+#!/bin/sh
+# commit-msg: проверка формата Conventional Commits (раздел 13.3).
+#   <тип>(<область>)[!]: <описание>
+# Merge-коммиты и коммиты Revert пропускаются.
+
+MSG_FILE="$1"
+FIRST=$(grep -v '^#' "$MSG_FILE" | sed -n '1p' | tr -d '\r')
+
+case "$FIRST" in
+    Merge\ *|Revert\ *|revert:*) exit 0 ;;
+esac
+
+TYPES='feat|fix|test|refactor|docs|style|perf|chore|build'
+SCOPES='auth|teams|invites|events|registrations|waitlist|notifications|audit|reports|db|site|users|applications|profile|deps|git|ci|config'
+
+err() {
+    printf '\033[31m✖ commit-msg: %s\033[0m\n' "$1" >&2
+    printf '  Сообщение: "%s"\n' "$FIRST" >&2
+    printf '  Формат: <тип>(<область>): <описание>, например: feat(waitlist): подтверждать команды при освобождении мест\n' >&2
+    printf '  Типы: %s\n  Области: %s\n' "$TYPES" "$SCOPES" >&2
+    exit 1
+}
+
+[ -z "$FIRST" ] && err "пустое сообщение"
+
+# Длина первой строки в символах (не байтах), ≤ 72
+LEN=$(printf '%s' "$FIRST" | LC_ALL=C.UTF-8 wc -m 2>/dev/null | tr -d ' ')
+if [ -z "$LEN" ] || [ "$LEN" -eq 0 ]; then
+    LEN=$(printf '%s' "$FIRST" | php -r 'echo mb_strlen(stream_get_contents(STDIN));')
+fi
+[ "$LEN" -gt 72 ] && err "первая строка длиннее 72 символов ($LEN)"
+
+# Запрещённые сообщения
+LOWER=$(printf '%s' "$FIRST" | tr '[:upper:]' '[:lower:]')
+case "$LOWER" in
+    fix|update|wip|123|правки|final|final2|"fix."|"update.") err "запрещённое сообщение" ;;
+esac
+
+if ! printf '%s' "$FIRST" | grep -Eq "^($TYPES)\(($SCOPES)\)!?: .+"; then
+    err "не соответствует формату Conventional Commits"
+fi
+
+DESC=$(printf '%s' "$FIRST" | sed -E 's/^[a-z]+\([a-z-]+\)!?: //')
+case "$DESC" in
+    *.) err "описание не должно заканчиваться точкой" ;;
+esac
+DLOWER=$(printf '%s' "$DESC" | tr '[:upper:]' '[:lower:]')
+case "$DLOWER" in
+    fix|update|wip|123|правки|final|final2) err "запрещённое описание" ;;
+esac
+
+# Несовместимое изменение (!) должно содержать BREAKING CHANGE: в теле
+if printf '%s' "$FIRST" | grep -Eq '^[a-z]+\([a-z-]+\)!:'; then
+    grep -q '^BREAKING CHANGE: ' "$MSG_FILE" || err "для «!» в теле нужна строка BREAKING CHANGE: …"
+fi
+
+exit 0

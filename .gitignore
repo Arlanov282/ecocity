@@ -1,0 +1,43 @@
+# --- Зависимости и сборка ---
+/ecocity/vendor/
+node_modules/
+/ecocity/public/build/
+/ecocity/public/hot
+
+# --- Окружение и секреты: .env и любые его копии ---
+.env
+.env.*
+!.env.example
+*.key
+auth.json
+
+# --- Логи, кэши, сессии Laravel (кроме .gitignore-заглушек) ---
+/ecocity/storage/logs/*
+!/ecocity/storage/logs/.gitignore
+/ecocity/storage/framework/**/*
+!/ecocity/storage/framework/**/
+!/ecocity/storage/framework/**/.gitignore
+/ecocity/storage/app/public/*
+!/ecocity/storage/app/public/.gitignore
+/ecocity/storage/app/private/*
+!/ecocity/storage/app/private/.gitignore
+/ecocity/bootstrap/cache/*.php
+.phpunit.result.cache
+/ecocity/.phpunit.cache
+
+# --- Ссылка на публичный диск и загруженные пользователями изображения ---
+/ecocity/public/storage
+
+# --- Локальные файлы Composer ---
+/ecocity/composer.local.json
+/ecocity/composer.local.lock
+
+# --- IDE и ОС ---
+.idea/
+.vscode/
+.fleet/
+.zed/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp

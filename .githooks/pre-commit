@@ -1,0 +1,90 @@
+#!/bin/sh
+# pre-commit: проверяет ТОЛЬКО индексированные (staged) файлы.
+#  1) синтаксис PHP (php -l);
+#  2) стиль кода (vendor/bin/pint --test);
+#  3) отсутствие dd( / dump( / var_dump( / ray( в PHP- и Blade-файлах;
+#  4) запрет добавления .env и файлов крупнее 1 МБ.
+# Работает в Linux, macOS и Git Bash для Windows (POSIX sh).
+
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT" || exit 1
+FAIL=0
+MAX_BYTES=1048576
+
+fail() {
+    printf '\033[31m✖ %s\033[0m\n' "$1" >&2
+    FAIL=1
+}
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$STAGED" ] && exit 0
+
+# Читаем список построчно (имена файлов могут содержать пробелы)
+echo "$STAGED" | while IFS= read -r file; do
+    [ -z "$file" ] && continue
+    base=$(basename "$file")
+
+    # 4. .env и его копии
+    case "$base" in
+        .env.example) ;;
+        .env|.env.*) fail "$file: файлы .env запрещено добавлять в репозиторий"; echo 1 >> "$ROOT/.git/precommit.fail"; continue ;;
+    esac
+
+    # 4. Размер файла в индексе
+    size=$(git cat-file -s ":$file" 2>/dev/null || echo 0)
+    if [ "$size" -gt "$MAX_BYTES" ]; then
+        fail "$file: размер $size байт превышает 1 МБ"
+        echo 1 >> "$ROOT/.git/precommit.fail"
+    fi
+
+    case "$file" in
+        *.php)
+            # 1. Синтаксис PHP — проверяем содержимое из индекса
+            if ! git show ":$file" | php -l >/dev/null 2>"$ROOT/.git/php-lint.err"; then
+                fail "$file: синтаксическая ошибка PHP — $(tr -d '\n' < "$ROOT/.git/php-lint.err")"
+                echo 1 >> "$ROOT/.git/precommit.fail"
+            fi
+            ;;
+    esac
+
+    case "$file" in
+        *.php)
+            # 3. Отладочные вызовы (в т. ч. в Blade-шаблонах *.blade.php); сами хуки не проверяем
+            matches=$(git show ":$file" | grep -nE '(^|[^A-Za-z0-9_>:$])(dd|dump|var_dump|ray)[[:space:]]*\(' || true)
+            if [ -n "$matches" ]; then
+                echo "$matches" | while IFS= read -r m; do
+                    line=$(echo "$m" | cut -d: -f1)
+                    fail "$file:$line: найден отладочный вызов: $(echo "$m" | cut -d: -f2- | sed 's/^[[:space:]]*//')"
+                done
+                echo 1 >> "$ROOT/.git/precommit.fail"
+            fi
+            ;;
+    esac
+done
+
+if [ -f "$ROOT/.git/precommit.fail" ]; then
+    rm -f "$ROOT/.git/precommit.fail" "$ROOT/.git/php-lint.err"
+    FAIL=1
+fi
+rm -f "$ROOT/.git/php-lint.err"
+
+# 2. Стиль кода — только для индексированных PHP-файлов проекта ecocity/ (не Blade)
+PHP_FILES=$(echo "$STAGED" | grep -E '^ecocity/.*\.php$' | grep -vE '\.blade\.php$' | sed 's#^ecocity/##' || true)
+if [ -n "$PHP_FILES" ]; then
+    if [ -x "ecocity/vendor/bin/pint" ]; then
+        # shellcheck disable=SC2086
+        if ! (cd ecocity && echo "$PHP_FILES" | tr '\n' '\0' | xargs -0 php vendor/bin/pint --test >/dev/null 2>&1); then
+            fail "Стиль кода не соответствует Pint. Исправьте: cd ecocity && vendor/bin/pint $(echo "$PHP_FILES" | tr '\n' ' ')"
+            FAIL=1
+        fi
+    else
+        fail "Не найден ecocity/vendor/bin/pint — выполните composer install"
+        FAIL=1
+    fi
+fi
+
+if [ "$FAIL" -ne 0 ]; then
+    printf '\033[31mКоммит отклонён хуком pre-commit.\033[0m\n' >&2
+    exit 1
+fi
+exit 0

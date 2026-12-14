@@ -1,0 +1,21 @@
+# Нормализация окончаний строк
+* text=auto eol=lf
+
+# Скрипты хуков и shell — всегда LF (важно для Git Bash в Windows)
+*.sh text eol=lf
+.githooks/* text eol=lf
+
+# Бинарные файлы
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+
+# Дамп БД — текст, но без сравнения построчно в больших diff
+*.sql text eol=lf linguist-generated=true
