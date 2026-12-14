@@ -1,11 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicationController;
+use App\Http\Controllers\Admin\AuditController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\EventActionController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\InviteController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
@@ -54,6 +58,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile/password', [ProfileController::class, 'editPassword'])->name('password.edit');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('password.update');
 
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
+
     // Команды
     Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
     Route::get('/teams/new', [TeamController::class, 'create'])->name('teams.create');
@@ -93,11 +101,20 @@ Route::middleware('auth')->group(function () {
 
     // ---------- Администратор ----------
     Route::middleware('can:admin')->group(function () {
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/export.csv', [UserController::class, 'export'])->name('users.export');
+        Route::post('/users/{user}/block', [UserController::class, 'block'])->name('users.block');
+        Route::post('/users/{user}/unblock', [UserController::class, 'unblock'])->name('users.unblock');
 
         Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
         Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
         Route::post('/applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('/applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');
 
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/events/{event}', [ReportController::class, 'event'])->name('reports.event');
+        Route::get('/reports/events/{event}.csv', [ReportController::class, 'eventCsv'])->name('reports.event.csv');
+
+        Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
     });
 });
