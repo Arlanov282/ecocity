@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\EventActionController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
@@ -27,6 +29,9 @@ Route::post('/volunteer', [VolunteerController::class, 'store'])->middleware('th
 Route::get('/volunteer/thanks', [VolunteerController::class, 'thanks'])->name('volunteer.thanks');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SiteController::class, 'robots'])->name('robots');
+
+Route::get('/events', [EventController::class, 'index'])->name('events.index');
+Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 
 Route::get('/invite/{token}', [InviteController::class, 'show'])->where('token', '[A-Za-z0-9]+')->name('invites.show');
 
@@ -72,8 +77,19 @@ Route::middleware('auth')->group(function () {
     Route::post('/invite/{token}', [InviteController::class, 'accept'])->where('token', '[A-Za-z0-9]+')->name('invites.accept');
 
     // Мероприятия (администратор) — /events/new объявлен до /events/{event}, у {event} — только цифры
+    Route::get('/events/new', [EventController::class, 'create'])->name('events.create');
+    Route::post('/events', [EventController::class, 'store'])->name('events.store');
+    Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+    Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+    Route::post('/events/{event}/status', [EventActionController::class, 'changeStatus'])->name('events.status');
+    Route::post('/events/{event}/attendance', [EventActionController::class, 'attendance'])->name('events.attendance');
 
     // Регистрация команд
+    Route::post('/events/{event}/registrations', [EventActionController::class, 'register'])->name('registrations.store');
+    Route::post('/events/{event}/waitlist', [EventActionController::class, 'waitlist'])->name('registrations.waitlist');
+    Route::delete('/registrations/{registration}', [EventActionController::class, 'cancel'])->name('registrations.cancel');
+    Route::post('/registrations/{registration}/exclude', [EventActionController::class, 'exclude'])->name('registrations.exclude');
 
     // ---------- Администратор ----------
     Route::middleware('can:admin')->group(function () {
