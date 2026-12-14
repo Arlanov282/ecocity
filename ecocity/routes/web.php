@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamMembershipController;
 use App\Http\Controllers\VolunteerController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,8 +53,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/teams/{team}', [TeamController::class, 'show'])->name('teams.show');
     Route::get('/teams/{team}/edit', [TeamController::class, 'edit'])->name('teams.edit');
     Route::put('/teams/{team}', [TeamController::class, 'update'])->name('teams.update');
+    Route::post('/teams/{team}/leave', [TeamMembershipController::class, 'leave'])->name('teams.leave');
+    Route::delete('/teams/{team}/members/{user}', [TeamMembershipController::class, 'kick'])->name('teams.kick');
+    Route::put('/teams/{team}/captain', [TeamMembershipController::class, 'transferCaptain'])->name('teams.captain');
 
     // Заявки на вступление
+    Route::post('/teams/{team}/requests', [TeamMembershipController::class, 'apply'])->name('requests.store');
+    Route::delete('/requests/{joinRequest}', [TeamMembershipController::class, 'withdraw'])->name('requests.withdraw');
+    Route::post('/requests/{joinRequest}/approve', [TeamMembershipController::class, 'approve'])->name('requests.approve');
+    Route::post('/requests/{joinRequest}/reject', [TeamMembershipController::class, 'reject'])->name('requests.reject');
 
     // Приглашения
 
