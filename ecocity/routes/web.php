@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Admin\AuditController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -109,6 +110,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
         Route::post('/applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
         Route::post('/applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/events/{event}', [ReportController::class, 'event'])->name('reports.event');
+        Route::get('/reports/events/{event}.csv', [ReportController::class, 'eventCsv'])->name('reports.event.csv');
 
         Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
     });
