@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\EventActionController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\ProfileController;
@@ -81,8 +82,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
     Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
     Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+    Route::post('/events/{event}/status', [EventActionController::class, 'changeStatus'])->name('events.status');
+    Route::post('/events/{event}/attendance', [EventActionController::class, 'attendance'])->name('events.attendance');
 
     // Регистрация команд
+    Route::post('/events/{event}/registrations', [EventActionController::class, 'register'])->name('registrations.store');
+    Route::post('/events/{event}/waitlist', [EventActionController::class, 'waitlist'])->name('registrations.waitlist');
+    Route::delete('/registrations/{registration}', [EventActionController::class, 'cancel'])->name('registrations.cancel');
+    Route::post('/registrations/{registration}/exclude', [EventActionController::class, 'exclude'])->name('registrations.exclude');
 
     // ---------- Администратор ----------
     Route::middleware('can:admin')->group(function () {
