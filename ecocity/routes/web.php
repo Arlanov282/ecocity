@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\VolunteerController;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('event', '[0-9]+');
@@ -17,6 +18,9 @@ Route::pattern('application', '[0-9]+');
 // ---------- Публичный сайт ----------
 Route::get('/', [SiteController::class, 'home'])->name('home');
 Route::get('/about', [SiteController::class, 'about'])->name('about');
+Route::get('/volunteer', [VolunteerController::class, 'show'])->name('volunteer');
+Route::post('/volunteer', [VolunteerController::class, 'store'])->middleware('throttle:volunteer')->name('volunteer.store');
+Route::get('/volunteer/thanks', [VolunteerController::class, 'thanks'])->name('volunteer.thanks');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SiteController::class, 'robots'])->name('robots');
 
