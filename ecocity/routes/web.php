@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ProfileController;
@@ -54,5 +55,12 @@ Route::middleware('auth')->group(function () {
     // Регистрация команд
 
     // ---------- Администратор ----------
-    Route::middleware('can:admin')->group(function () {});
+    Route::middleware('can:admin')->group(function () {
+
+        Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
+        Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/applications/{application}/approve', [ApplicationController::class, 'approve'])->name('applications.approve');
+        Route::post('/applications/{application}/reject', [ApplicationController::class, 'reject'])->name('applications.reject');
+
+    });
 });
