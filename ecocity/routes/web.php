@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ApplicationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\InviteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
@@ -26,6 +27,8 @@ Route::post('/volunteer', [VolunteerController::class, 'store'])->middleware('th
 Route::get('/volunteer/thanks', [VolunteerController::class, 'thanks'])->name('volunteer.thanks');
 Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SiteController::class, 'robots'])->name('robots');
+
+Route::get('/invite/{token}', [InviteController::class, 'show'])->where('token', '[A-Za-z0-9]+')->name('invites.show');
 
 // ---------- Гости ----------
 Route::middleware('guest')->group(function () {
@@ -64,6 +67,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/requests/{joinRequest}/reject', [TeamMembershipController::class, 'reject'])->name('requests.reject');
 
     // Приглашения
+    Route::post('/teams/{team}/invites', [InviteController::class, 'store'])->name('invites.store');
+    Route::delete('/invites/{invite}', [InviteController::class, 'revoke'])->name('invites.revoke');
+    Route::post('/invite/{token}', [InviteController::class, 'accept'])->where('token', '[A-Za-z0-9]+')->name('invites.accept');
 
     // Мероприятия (администратор) — /events/new объявлен до /events/{event}, у {event} — только цифры
 
