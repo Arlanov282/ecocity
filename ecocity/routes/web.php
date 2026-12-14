@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('event', '[0-9]+');
@@ -14,6 +15,10 @@ Route::pattern('invite', '[0-9]+');
 Route::pattern('application', '[0-9]+');
 
 // ---------- Публичный сайт ----------
+Route::get('/', [SiteController::class, 'home'])->name('home');
+Route::get('/about', [SiteController::class, 'about'])->name('about');
+Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SiteController::class, 'robots'])->name('robots');
 
 // ---------- Гости ----------
 Route::middleware('guest')->group(function () {
