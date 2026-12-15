@@ -241,7 +241,8 @@ class DemoSeeder extends Seeder
             if ($status === EventStatus::Cancelled) {
                 $event->cancel_reason = 'Неблагоприятный прогноз погоды: штормовое предупреждение';
             }
-            if ($image && is_file(public_path('images/'.$image))) {
+            // Без GD с поддержкой WebP мероприятие получает изображение-заглушку направления
+            if ($image && function_exists('imagewebp') && is_file(public_path('images/'.$image))) {
                 $event->image = $images->storeEventImage(public_path('images/'.$image));
             }
             $event->created_at = $event->updated_at = $this->now->addDays(min($regFrom, 0) - 2);
